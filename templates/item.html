@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ item.title }} - Commute Carbon</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { font-family: 'Segoe UI', system-ui, sans-serif; background: #f0f7f4; color: #1a3b32; }
+        .container { max-width: 800px; margin: 0 auto; padding: 1rem; }
+        header { background: #2d6a4f; color: white; padding: 1rem 0; }
+        header .container { display: flex; justify-content: space-between; align-items: center; }
+        header h1 { font-size: 1.5rem; }
+        nav a { color: white; text-decoration: none; margin-left: 1rem; padding: 0.3rem 0.8rem; border-radius: 4px; background: #40916c; }
+        nav a:hover { background: #52b788; }
+        .flash { background: #d4edda; color: #155724; padding: 0.5rem 1rem; border-radius: 4px; margin-bottom: 1rem; }
+        .detail-card { background: white; border-radius: 8px; box-shadow: 0 2px 6px rgba(0,0,0,0.08); padding: 2rem; }
+        .detail-card h2 { margin-bottom: 0.5rem; }
+        .meta { color: #6c757d; margin-bottom: 1rem; }
+        .stat { display: inline-block; background: #d8f3dc; padding: 0.3rem 0.8rem; border-radius: 4px; margin-right: 0.5rem; }
+        .price { font-size: 1.5rem; font-weight: bold; color: #2d6a4f; }
+        .map-placeholder { background: #e9ecef; height: 200px; display: flex; align-items: center; justify-content: center; border-radius: 8px; margin: 1rem 0; color: #6c757d; }
+        .actions { margin: 1.5rem 0; display: flex; gap: 1rem; }
+        .btn { padding: 0.6rem 1.5rem; border: none; border-radius: 4px; cursor: pointer; text-decoration: none; font-size: 1rem; }
+        .btn-primary { background: #2d6a4f; color: white; }
+        .btn-primary:hover { background: #40916c; }
+        .btn-secondary { background: #52b788; color: white; }
+        .btn-secondary:hover { background: #74c69d; }
+        .btn-danger { background: #d9534f; color: white; }
+        .btn-danger:hover { background: #c9302c; }
+        .btn:disabled { opacity: 0.6; cursor: not-allowed; }
+        .interested-list { margin-top: 1rem; }
+        .interested-list ul { list-style: none; }
+        .interested-list li { padding: 0.3rem 0; }
+        hr { margin: 1.5rem 0; border: 0; border-top: 1px solid #dee2e6; }
+        .back { margin-bottom: 1rem; display: inline-block; }
+    </style>
+</head>
+<body>
+    <header>
+        <div class="container">
+            <h1>🌱 Commute Carbon Marketplace</h1>
+            <nav>
+                {% if user %}
+                    <span>{{ user.username }} ({{ user.credits }} credits)</span>
+                    <a href="{{ url_for('index') }}">Home</a>
+                    <a href="{{ url_for('post_item') }}">+ Post</a>
+                    <a href="{{ url_for('logout') }}">Logout</a>
+                {% else %}
+                    <a href="{{ url_for('login') }}">Login</a>
+                    <a href="{{ url_for('register') }}">Register</a>
+                {% endif %}
+            </nav>
+        </div>
+    </header>
+    <div class="container">
+        {% with messages = get_flashed_messages() %}
+            {% if messages %}
+                {% for message in messages %}
+                    <div class="flash">{{ message }}</div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+        <a href="{{ url_for('index') }}" class="back">&larr; Back to listings</a>
+        <div class="detail-card">
+            <h2>{{ item.title }}</h2>
+            <p class="meta">Posted by {{ item.seller.username }} on {{ item.created_at.strftime('%B %d, %Y') }}</p>
+            <p><span class="stat">🚗 Route: {{ item.route }}</span></p>
+            <p><span class="stat">🚲 Mode: {{ item.transit_mode.capitalize() }}</span></p>
+            <p><span class="stat">🌿 {{ item.carbon_savings }} kg CO₂ saved</span></p>
+            <p><span class="stat">💺 Seats available: {{ item.seats_available }}</span></p>
+            <p class="price">{{ item.price_credits }} credits</p>
+            <div class="map-placeholder">🗺️ Map view of route: {{ item.route }}</div>
+            <p>{{ item.description or 'No description provided.' }}</p>
+            {% if item.sold %}
+                <p style="color: #d9534f; font-weight: bold;">Sold</p>
+            {% endif %}
+            <div class="actions">
+                {% if user %}
+                    {% if not item.sold %}
+                        <a href="{{ url_for('express_interest', item_id=item.id) }}" class="btn btn-secondary">I'm Interested</a>
+                        {% if item.seller_id != user.id %}
+                            <a href="{{ url_for('buy_item', item_id=item.id) }}" class="btn btn-primary">Buy Now</a>
+                        {% else %}
+                            <button class="btn btn-primary" disabled>Your own listing</button>
+                        {% endif %}
+                    {% else %}
+                        <button class="btn btn-primary" disabled>Sold</button>
+                    {% endif %}
+                {% else %}
+                    <a href="{{ url_for('login') }}" class="btn btn-primary">Log in to interact</a>
+                {% endif %}
+            </div>
+            <hr>
+            <div class="interested-list">
+                <h3>Interested Users ({{ item.interests|length }})</h3>
+                <ul>
+                    {% for interest in item.interests %}
+                        <li>{{ interest.user.username }}</li>
+                    {% else %}
+                        <li>No one has expressed interest yet.</li>
+                    {% endfor %}
+                </ul>
+            </div>
+        </div>
+    </div>
+</body>
+</html>
